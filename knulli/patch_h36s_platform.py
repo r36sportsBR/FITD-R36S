@@ -42,6 +42,8 @@ change("FitdLib/bgfxGlue.cpp",
     'SDL_strcmp(SDL_GetCurrentVideoDriver(), "kmsdrm") == 0',
     'SDL_strcmp(SDL_GetCurrentVideoDriver(), "handkit") == 0')
 change("FitdLib/bgfxGlue.cpp",
-    "    initparam.resolution.reset = BGFX_RESET_VSYNC;",
+    """    const char* r36sVsync = SDL_getenv("FITD_VSYNC");
+    initparam.resolution.reset =
+        (r36sVsync && r36sVsync[0] == '1') ? BGFX_RESET_VSYNC : BGFX_RESET_NONE;""",
     "    initparam.resolution.reset = 0;")
 print("[H36S] SDL3 Handkit PowerVR / GLES2 platform patch PASS")

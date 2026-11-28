@@ -971,7 +971,7 @@ file.write_text(value)
 # The 25Hz game update is legacy and per-frame, so this is an optional
 # overclock, not a promise of 60 independent rendered frames per second.
 replace_one("FitdLib/bgfxGlue.cpp",
-    'if (value >= 20 && value <= 35) gFrameLimit = value;',
+    'if (value >= 20 && value <= 120) gFrameLimit = value;',
     'if (value == 0 || (value >= 20 && value <= 120)) gFrameLimit = value;')
 replace_one("FitdLib/bgfxGlue.cpp",
     'double timeToWait = ((1.f / gFrameLimit) - secs) * 1000;',

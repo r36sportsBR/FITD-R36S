@@ -1,0 +1,64 @@
+name: FITD H36S Knulli ARM64 GLES2
+
+'on':
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fitd-h36s-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - name: Checkout experimental H36S source
+        uses: actions/checkout@v4
+        with:
+          ref: experimental/knulli-h36s-a133p-gles2
+          persist-credentials: false
+      - name: Build ARM64 Bullseye environment
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p work-h36s/logs
+          test "$(uname -m)" = aarch64
+          docker build --platform linux/arm64 \
+            -f knulli/Dockerfile.aarch64 -t fitd-h36s:ci . \
+            2>&1 | tee work-h36s/logs/docker-build.log
+      - name: Compile and package experimental port
+        shell: bash
+        run: |
+          set -o pipefail
+          docker run --rm --platform linux/arm64 \
+            -v "$PWD:/workspace" -w /workspace \
+            -e FITD_BUILD_JOBS=4 -e HOME=/tmp \
+            -e CCACHE_DIR=/tmp/ccache \
+            fitd-h36s:ci bash knulli/build_h36s_aarch64.sh \
+            2>&1 | tee work-h36s/logs/build.log
+      - name: Record binary ABI and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin=work-h36s/stage/fitd-h36s/fitd.aarch64
+          file "$bin" | tee work-h36s/logs/elf.txt
+          readelf -W -h -l -d -V "$bin" >> work-h36s/logs/elf.txt
+          unzip -t work-h36s/FITD-H36S-KNULLI-ARM64-GLES2-TEST.zip
+          sha256sum -c work-h36s/SHA256SUMS.txt
+      - name: Upload offline test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: FITD-H36S-KNULLI-ARM64-GLES2-TEST
+          path: |
+            work-h36s/FITD-H36S-KNULLI-ARM64-GLES2-TEST.zip
+            work-h36s/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Upload diagnostics even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: H36S-build-logs
+          path: work-h36s/logs/
+          if-no-files-found: warn
